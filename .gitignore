@@ -2,3 +2,4 @@ simon/
 node_modules/
 dist/
 /AWS-keys.pem
+build/
