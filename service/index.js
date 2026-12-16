@@ -129,6 +129,7 @@ webSocketServer.on('connection', (socket, request) => {
   const token = parseCookie(request.headers.cookie, authCookieName);
   const player = { socket, name: 'Player', mark: null, room: null, signedIn: false };
   let authenticationReady = false;
+  const pendingMessages = [];
 
   database.getUserByToken(token)
     .then((signedInUser) => {
@@ -136,17 +137,18 @@ webSocketServer.on('connection', (socket, request) => {
       player.name = signedInUser?.displayName ?? 'Player';
       player.signedIn = Boolean(signedInUser);
       authenticationReady = true;
+      // Replaying the saved messages in order prevents an early join from being lost.
+      while (pendingMessages.length > 0 && socket.readyState === WebSocket.OPEN) {
+        processMessage(pendingMessages.shift());
+      }
     })
     .catch((error) => {
       console.error('WebSocket authentication lookup failed:', error.name, error.code ?? 'unknown');
       socket.close(1011, 'Unable to verify authentication');
     });
 
-  socket.on('message', (data) => {
-    if (!authenticationReady) {
-      send(socket, { type: 'error', message: 'Authentication is still loading.' });
-      return;
-    }
+  function processMessage(data) {
+    if (socket.readyState !== WebSocket.OPEN) return;
 
     let message;
     try {
@@ -173,9 +175,21 @@ webSocketServer.on('connection', (socket, request) => {
     } else if (message.type === 'restart') {
       restartMatch(player);
     }
+  }
+
+  socket.on('message', (data) => {
+    if (!authenticationReady) {
+      // The client sends join as soon as the socket opens, often before the database reply.
+      // Rejecting it left players stuck waiting, so save early messages until authentication succeeds.
+      pendingMessages.push(data);
+      return;
+    }
+
+    processMessage(data);
   });
 
   socket.on('close', () => {
+    pendingMessages.length = 0;
     activitySubscribers.delete(socket);
     disconnectPlayer(player);
   });
