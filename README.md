@@ -132,7 +132,7 @@ The `users` collection stores each account's unique email, display name, BCrypt 
 
 For this deliverable I did the following. I checked the box `[x]` and added a description for things I completed.
 
-- [ ] I completed the prerequisites for this deliverable (Simon deployed, GitHub link, Git commits)
+- [x] I completed the prerequisites for this deliverable (Simon deployed, GitHub link, Git commits)
 - [x] **Backend listens for WebSocket connection** - `service/index.js` provides in-memory matchmaking and authoritative tic-tac-toe service on `/ws`.
 - [x] **Frontend makes WebSocket connection** - The React game connects to `/ws`; Vite proxies this path to the local server during development.
 - [x] **Data sent over WebSocket connection** - Clients send join and move messages; the server validates turns and broadcasts room state.
